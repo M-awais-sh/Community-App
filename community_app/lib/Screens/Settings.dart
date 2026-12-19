@@ -1,4 +1,9 @@
 import 'package:community_app/Models/AppSecurity.dart';
+import 'package:community_app/Models/AppSession.dart';
+import 'package:community_app/Models/CommunityData.dart';
+import 'package:community_app/Models/Donation.dart';
+import 'package:community_app/Models/Expense.dart';
+import 'package:community_app/Models/Member.dart';
 import 'package:community_app/Screens/PinScreen.dart';
 import 'package:community_app/Screens/ReportScreen.dart';
 import 'package:community_app/Screens/WelcomeScreen.dart';
@@ -14,17 +19,13 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   // Shows a short message at the bottom of the screen
   void _showMessage(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Settings'),
-      ),
+      appBar: AppBar(title: Text('Settings')),
       body: Padding(
         padding: EdgeInsets.all(16.0),
         child: Column(
@@ -36,9 +37,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: Icon(Icons.arrow_forward_ios),
               onTap: () {
                 // Handle reports
-                Navigator.push(context, MaterialPageRoute(builder: (context){
-                  return ReportScreen();
-                }));
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) {
+                      return ReportScreen();
+                    },
+                  ),
+                );
               },
             ),
             Divider(),
@@ -79,7 +85,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: Icon(Icons.exit_to_app),
               title: Text('Logout', style: TextStyle(fontSize: 18)),
-              onTap: (){
+              onTap: () {
+                AppSession.clear();
+
+                Members.clear();
+                donations.clear();
+                expenses.clear();
+
+                Communitydata.data.totalDonations = 0;
+                Communitydata.data.totalExpenses = 0;
+                Communitydata.data.balance = 0;
+
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
@@ -93,46 +109,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: Icon(Icons.lock_open),
               title: Text('Remove PIN'),
-              onTap: (){
-                if(AppSecurity.hasPin)
-                {
+              onTap: () {
+                if (AppSecurity.hasPin) {
                   TextEditingController pinController = TextEditingController();
-                  showDialog(context: context, builder: (context){
-                    return AlertDialog(
-                      title: Text('PIN Confirmation'),
-                      content: TextFormField(
-                        controller: pinController,
-                        keyboardType: TextInputType.number,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          labelText: 'Enter Current PIN',
-                          border: OutlineInputBorder(),
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return AlertDialog(
+                        title: Text('PIN Confirmation'),
+                        content: TextFormField(
+                          controller: pinController,
+                          keyboardType: TextInputType.number,
+                          obscureText: true,
+                          decoration: InputDecoration(
+                            labelText: 'Enter Current PIN',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
-                      ),
-                      actions: [
-                        TextButton(onPressed: (){
-                          Navigator.pop(context);
-                        }, child: Text('Cancel')),
+                        actions: [
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                            child: Text('Cancel'),
+                          ),
 
-                        TextButton(onPressed: () async {
-                          if(pinController.text.trim() != AppSecurity.pin)
-                          {
-                            _showMessage('Password Incorrect!');
-                            return;
-                          }
+                          TextButton(
+                            onPressed: () async {
+                              if (pinController.text.trim() !=
+                                  AppSecurity.pin) {
+                                _showMessage('Password Incorrect!');
+                                return;
+                              }
 
-                          await AppSecurity.removePin();
-                          Navigator.pop(context);
-                          _showMessage('PIN removed Successfully');
-
-                        }, child: Text('Remove'))
-                      ],
-                    );
-                  });
-                  
-                }
-                else
-                {
+                              await AppSecurity.removePin();
+                              Navigator.pop(context);
+                              _showMessage('PIN removed Successfully');
+                            },
+                            child: Text('Remove'),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                } else {
                   _showMessage('No PIN is set. Add PIN first to remove PIN');
                 }
               },
@@ -148,7 +168,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (BuildContext context) {
                     return AlertDialog(
                       title: Text('About'),
-                      content: Text('Community App\nVersion 1.0.0\nDeveloped by DevAwais'),
+                      content: Text(
+                        'Community App\nVersion 1.0.0\nDeveloped by DevAwais',
+                      ),
                       actions: [
                         TextButton(
                           onPressed: () {

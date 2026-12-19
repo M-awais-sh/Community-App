@@ -1,4 +1,9 @@
+import 'package:community_app/Models/Admin.dart';
+import 'package:community_app/Models/AppSession.dart';
+import 'package:community_app/Models/Community.dart';
+import 'package:community_app/Screens/Home_Screen.dart';
 import 'package:community_app/Screens/RegistrationScreen.dart';
+import 'package:community_app/Services/api_service.dart';
 import 'package:flutter/material.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -21,19 +26,49 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
+  Future<void> _login() async 
+  {
     if (!_formKey.currentState!.validate()) return;
 
-    // Backend integration is pending. Do not persist or log credentials.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Form validated. Backend login integration is pending.'),
-      ),
-    );
+    try {
+      var result = await ApiService.loginAdmin(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      if (result["success"] == true) {
+        AppSession.admin = Admin.fromJson(result["admin"]);
+
+        AppSession.community = Community.fromJson(result["community"]);
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(result["message"].toString())));
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(result["message"].toString())));
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Unable to connect to server")),
+      );
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) 
+  {
     return Scaffold(
       appBar: AppBar(title: const Text('Login')),
       body: SafeArea(
@@ -76,9 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         });
                       },
                       icon: Icon(
-                        _showPassword
-                            ? Icons.visibility_off
-                            : Icons.visibility,
+                        _showPassword ? Icons.visibility_off : Icons.visibility,
                       ),
                     ),
                   ),
@@ -91,10 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onFieldSubmitted: (_) => _login(),
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _login,
-                  child: const Text('Login'),
-                ),
+                ElevatedButton(onPressed: _login, child: const Text('Login')),
                 TextButton(
                   onPressed: () {
                     Navigator.pushReplacement(

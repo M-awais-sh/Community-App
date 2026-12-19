@@ -1,6 +1,7 @@
 import 'package:community_app/Models/Member.dart';
 import 'package:community_app/Screens/AddMemberScreen.dart';
 import 'package:community_app/Screens/MemberDetailsScreen.dart';
+import 'package:community_app/Services/api_service.dart';
 import 'package:flutter/material.dart';
 
 class MembersScreen extends StatefulWidget {
@@ -11,10 +12,27 @@ class MembersScreen extends StatefulWidget {
 }
 
 class _MembersScreenState extends State<MembersScreen> {
-  List<Member> members = Members;
+  String _search = '';
+
+  Future<void> _refreshMembers() async {
+    try {
+      await ApiService.refreshMembers();
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to load members. Please try again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final members = Members.where(
+      (member) => member.name.toLowerCase().startsWith(_search.toLowerCase()),
+    ).toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
@@ -22,17 +40,12 @@ class _MembersScreenState extends State<MembersScreen> {
             context,
             MaterialPageRoute(builder: (context) => AddMemberScreen()),
           );
-          // Show the newly added member
-          setState(() {
-            members = Members;
-          });
+          if (mounted) setState(() {});
         },
         tooltip: 'Add Member',
         child: Icon(Icons.add),
       ),
-      appBar: AppBar(
-        title: Text('Members'),
-      ),
+      appBar: AppBar(title: Text('Members')),
       body: Padding(
         padding: EdgeInsets.all(16.0),
         child: Column(
@@ -48,46 +61,55 @@ class _MembersScreenState extends State<MembersScreen> {
               ),
               onChanged: (value) {
                 setState(() {
-                  members = Members
-                      .where((member) =>
-                          member.name.toLowerCase().startsWith(value.toLowerCase()))
-                      .toList();
+                  _search = value;
                 });
               },
             ),
             SizedBox(height: 16.0),
-            Text('Members List', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            Text(
+              'Members List',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
             SizedBox(height: 10),
             Expanded(
-              child: ListView.builder(
-                itemCount: members.length,
-                itemBuilder: (context, index) {
-                  final member = members[index];
-                  return Card(
-                    child: ListTile(
-                      minTileHeight: 75,
-                      leading: CircleAvatar(
-                        child: Text(member.name[0]),
-                      ),
-                      title: Text(member.name,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      subtitle: Text(member.phone),
-                      trailing: Icon(Icons.arrow_forward_ios),
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => MemberDetailScreen(member: member),
+              child: RefreshIndicator(
+                onRefresh: _refreshMembers,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: members.isEmpty ? 1 : members.length,
+                  itemBuilder: (context, index) {
+                    if (members.isEmpty) {
+                      return const Center(child: Text('No members found.'));
+                    }
+                    final member = members[index];
+                    return Card(
+                      child: ListTile(
+                        minTileHeight: 75,
+                        leading: CircleAvatar(child: Text(member.name[0])),
+                        title: Text(
+                          member.name,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
                           ),
-                        );
-                        // Refresh in case the member was edited or removed
-                        setState(() {
-                          members = Members;
-                        });
-                      },
-                    ),
-                  );
-                },
+                        ),
+                        subtitle: Text(member.phone),
+                        trailing: Icon(Icons.arrow_forward_ios),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  MemberDetailScreen(member: member),
+                            ),
+                          );
+                          // Refresh in case the member was edited or removed
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ],

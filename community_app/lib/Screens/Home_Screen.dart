@@ -9,6 +9,7 @@ import 'package:community_app/Screens/AddMemberScreen.dart';
 import 'package:community_app/Screens/MembersScreen.dart';
 import 'package:community_app/Screens/Settings.dart';
 import 'package:community_app/Screens/TransactionScreen.dart';
+import 'package:community_app/Services/api_service.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -19,14 +20,35 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late final Future<void> _memberLoad;
+
+  @override
+  void initState() {
+    super.initState();
+    _memberLoad = _loadMembers();
+  }
+
+  Future<void> _loadMembers() async {
+    try {
+      await ApiService.refreshMembers();
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to load members. Pull down on the Members screen to retry.')),
+      );
+    }
+  }
   
   Future<void> _openScreen(Widget screen) async {
-  await Navigator.push(
-    context,
-    MaterialPageRoute(builder: (context) => screen),
-  );
-  setState(() {}); // Rebuild the home screen
-}
+    await _memberLoad;
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => screen),
+    );
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
